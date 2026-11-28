@@ -4,7 +4,9 @@ namespace App\Http\Controllers;
 
 use App\Models\Category;
 use App\Models\Offer;
+use App\Models\PurchaseOption;
 use App\Models\Store;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -15,7 +17,9 @@ class OfferController extends Controller
 {
     public function index(): View
     {
-        return view('offers.index', ['offers' => Offer::with(['category', 'store'])->latest()->paginate(10)]);
+        return view('offers.index', [
+            'offers' => Offer::with(['category', 'store'])->withCount('purchaseOptions')->latest()->paginate(10),
+        ]);
     }
 
     /**
@@ -31,9 +35,13 @@ class OfferController extends Controller
      */
     public function store(Request $request): RedirectResponse
     {
-        $data = $this->withImage($request, $this->validated($request));
+        [$data, $purchaseOptions] = $this->validated($request);
+        $data = $this->withImage($request, $data);
         $data['slug'] = $this->uniqueSlug($data['title']);
-        Offer::create($data);
+        DB::transaction(function () use ($data, $purchaseOptions): void {
+            $offer = Offer::create($data);
+            $this->savePurchaseOptions($offer, $purchaseOptions);
+        });
 
         return to_route('offers.index')->with('status', 'Oferta criada com sucesso.');
     }
@@ -51,7 +59,9 @@ class OfferController extends Controller
      */
     public function edit(Offer $offer): View
     {
-        return view('offers.edit', array_merge(['offer' => $offer], $this->formData()));
+        return view('offers.edit', array_merge([
+            'offer' => $offer->load('purchaseOptions'),
+        ], $this->formData($offer)));
     }
 
     /**
@@ -59,9 +69,13 @@ class OfferController extends Controller
      */
     public function update(Request $request, Offer $offer): RedirectResponse
     {
-        $data = $this->withImage($request, $this->validated($request), $offer);
+        [$data, $purchaseOptions] = $this->validated($request);
+        $data = $this->withImage($request, $data, $offer);
         $data['slug'] = $offer->title !== $data['title'] ? $this->uniqueSlug($data['title'], $offer->id) : $offer->slug;
-        $offer->update($data);
+        DB::transaction(function () use ($offer, $data, $purchaseOptions): void {
+            $offer->update($data);
+            $this->savePurchaseOptions($offer, $purchaseOptions);
+        });
 
         return to_route('offers.index')->with('status', 'Oferta atualizada com sucesso.');
     }
@@ -77,62 +91,168 @@ class OfferController extends Controller
         return to_route('offers.index')->with('status', 'Oferta removida com sucesso.');
     }
 
-    private function formData(): array
+    private function formData(?Offer $offer = null): array
     {
+        $stores = Store::where('active', true);
+        if ($offer) {
+            $stores->orWhereIn('id', $offer->purchaseOptions()->pluck('store_id')->push($offer->store_id));
+        }
+
         return [
             'categories' => Category::where('active', true)->orderBy('name')->get(),
-            'stores' => Store::where('active', true)->orderBy('name')->get(),
+            'stores' => $stores->orderBy('name')->get(),
         ];
     }
 
     private function validated(Request $request): array
     {
-        $data = $request->validate([
+        foreach (['current_price', 'old_price', 'installment_amount'] as $field) {
+            $request->merge([$field => $this->normalizeBrazilianAmount($request->input($field))]);
+        }
+
+        $purchaseOptionInputs = $request->input('purchase_options', []);
+        if (is_array($purchaseOptionInputs)) {
+            foreach ($purchaseOptionInputs as $index => $purchaseOption) {
+                if (! is_array($purchaseOption)) {
+                    continue;
+                }
+
+                foreach (['current_price', 'old_price', 'installment_amount'] as $field) {
+                    $purchaseOptionInputs[$index][$field] = $this->normalizeBrazilianAmount($purchaseOption[$field] ?? null);
+                }
+            }
+        }
+        $request->merge(['purchase_options' => $purchaseOptionInputs]);
+
+        $installmentAmountRules = ['nullable', 'numeric', 'decimal:0,2', 'min:0'];
+        if ($request->filled('installment_count') && ! $request->boolean('installment_is_interest_free')) {
+            array_unshift($installmentAmountRules, 'required');
+        }
+
+        $validationRules = [
             'category_id' => ['required', 'exists:categories,id'],
             'store_id' => ['required', 'exists:stores,id'],
             'title' => ['required', 'string', 'max:255'],
             'description' => ['nullable', 'string'],
             'image_url' => ['nullable', 'url', 'max:2048'],
             'image_file' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp,avif', 'max:4096'],
-            'current_price' => ['required', 'numeric', 'min:0'],
-            'old_price' => ['nullable', 'numeric', 'min:0'],
+            'current_price' => ['required', 'numeric', 'decimal:0,2', 'min:0'],
+            'old_price' => ['nullable', 'numeric', 'decimal:0,2', 'min:0'],
             'installment_count' => ['nullable', 'integer', 'min:2', 'max:24'],
             'installment_is_interest_free' => ['boolean'],
+            'installment_amount' => $installmentAmountRules,
             'coupon' => ['nullable', 'string', 'max:255'],
             'purchase_url' => ['required', 'url', 'max:2048'],
             'expires_at' => ['nullable', 'date'],
             'is_featured' => ['boolean'],
             'is_active' => ['boolean'],
-        ]) + [
+            'purchase_options' => ['nullable', 'array'],
+            'purchase_options.*.store_id' => ['required', 'exists:stores,id'],
+            'purchase_options.*.current_price' => ['required', 'numeric', 'decimal:0,2', 'min:0'],
+            'purchase_options.*.old_price' => ['nullable', 'numeric', 'decimal:0,2', 'min:0'],
+            'purchase_options.*.purchase_url' => ['required', 'url', 'max:2048'],
+            'purchase_options.*.installment_count' => ['nullable', 'integer', 'min:2', 'max:24'],
+            'purchase_options.*.installment_is_interest_free' => ['boolean'],
+            'purchase_options.*.installment_amount' => ['nullable', 'numeric', 'decimal:0,2', 'min:0'],
+        ];
+
+        if (is_array($purchaseOptionInputs)) {
+            foreach ($purchaseOptionInputs as $index => $purchaseOption) {
+                if (
+                    is_array($purchaseOption)
+                    && ! empty($purchaseOption['installment_count'])
+                    && empty($purchaseOption['installment_is_interest_free'])
+                ) {
+                    $validationRules["purchase_options.{$index}.installment_amount"] = [
+                        'required',
+                        'numeric',
+                        'decimal:0,2',
+                        'min:0',
+                    ];
+                }
+            }
+        }
+
+        $data = $request->validate($validationRules) + [
             'installment_is_interest_free' => $request->boolean('installment_is_interest_free'),
             'is_featured' => $request->boolean('is_featured'),
             'is_active' => $request->boolean('is_active'),
         ];
 
         $count = (int) ($data['installment_count'] ?? 0);
+        $interestFree = $request->boolean('installment_is_interest_free');
+        $data['installment_count'] = $count ?: null;
+        $data['installment_is_interest_free'] = $count > 0 && $interestFree;
+        $data['installment_amount'] = match (true) {
+            $count === 0 => null,
+            $interestFree => number_format(round(((float) $data['current_price']) * 100 / $count) / 100, 2, '.', ''),
+            default => $data['installment_amount'],
+        };
         $data['installment_info'] = $count
-            ? $this->installmentInfo($count, (bool) $data['installment_is_interest_free'], (float) $data['current_price'])
+            ? $this->installmentInfo($count, $interestFree, (float) $data['installment_amount'])
             : null;
 
-        unset($data['installment_count']);
-        unset($data['installment_is_interest_free']);
+        $purchaseOptions = $data['purchase_options'] ?? [];
+        unset($data['purchase_options']);
 
-        if ($count) {
-            $data['installment_count'] = $count;
-            $data['installment_is_interest_free'] = $request->boolean('installment_is_interest_free');
-        } else {
-            $data['installment_count'] = null;
-            $data['installment_is_interest_free'] = false;
-        }
-
-        return $data;
+        return [$data, $purchaseOptions];
     }
 
-    private function installmentInfo(int $count, bool $interestFree, float $price): string
+    private function savePurchaseOptions(Offer $offer, array $purchaseOptions): void
     {
-        $label = $count.'x';
-        $label .= ' de R$ '.number_format($price / $count, 2, ',', '.');
-        $label .= $interestFree ? ' sem juros' : ' (consulte juros)';
+        $offer->purchaseOptions()->delete();
+
+        foreach ($purchaseOptions as $purchaseOption) {
+            $count = (int) ($purchaseOption['installment_count'] ?? 0);
+            $interestFree = (bool) ($purchaseOption['installment_is_interest_free'] ?? false);
+            $price = (float) $purchaseOption['current_price'];
+
+            $offer->purchaseOptions()->create([
+                'store_id' => $purchaseOption['store_id'],
+                'current_price' => $price,
+                'old_price' => $purchaseOption['old_price'] ?? null,
+                'purchase_url' => $purchaseOption['purchase_url'],
+                'installment_count' => $count ?: null,
+                'installment_is_interest_free' => $count > 0 && $interestFree,
+                'installment_amount' => match (true) {
+                    $count === 0 => null,
+                    $interestFree => number_format(round($price * 100 / $count) / 100, 2, '.', ''),
+                    default => $purchaseOption['installment_amount'],
+                },
+            ]);
+        }
+    }
+
+    private function normalizeBrazilianAmount(mixed $value): mixed
+    {
+        if (! \is_string($value)) {
+            return $value;
+        }
+
+        $value = preg_replace('/\s+/', '', trim($value));
+        if ($value === '') {
+            return null;
+        }
+
+        if (str_contains($value, ',')) {
+            if (preg_match('/^(?:\d{1,3}(?:\.\d{3})+|\d+)(?:,\d{1,2})$/', $value)) {
+                return str_replace(',', '.', str_replace('.', '', $value));
+            }
+
+            return $value;
+        }
+
+        if (preg_match('/^\d{1,3}(?:\.\d{3})+$/', $value)) {
+            return str_replace('.', '', $value);
+        }
+
+        return $value;
+    }
+
+    private function installmentInfo(int $count, bool $interestFree, float $installmentAmount): string
+    {
+        $label = $count.'x de R$ '.number_format($installmentAmount, 2, ',', '.');
+        $label .= $interestFree ? ' sem juros' : ' com juros';
 
         return $label;
     }

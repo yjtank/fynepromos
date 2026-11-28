@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Offer extends Model
 {
@@ -13,7 +14,7 @@ class Offer extends Model
 
     protected $fillable = [
         'category_id', 'store_id', 'title', 'slug', 'description', 'image_url',
-        'current_price', 'old_price', 'installment_info', 'installment_count',
+        'current_price', 'old_price', 'installment_info', 'installment_count', 'installment_amount',
         'installment_is_interest_free', 'coupon', 'purchase_url',
         'expires_at', 'is_featured', 'is_active',
         'clicks_count',
@@ -28,6 +29,7 @@ class Offer extends Model
             'is_featured' => 'boolean',
             'is_active' => 'boolean',
             'installment_count' => 'integer',
+            'installment_amount' => 'decimal:2',
             'installment_is_interest_free' => 'boolean',
             'clicks_count' => 'integer',
         ];
@@ -47,6 +49,11 @@ class Offer extends Model
     {
         return $this->belongsToMany(Collection::class, 'collection_offer')
             ->withPivot('position');
+    }
+
+    public function purchaseOptions(): HasMany
+    {
+        return $this->hasMany(PurchaseOption::class)->orderBy('current_price');
     }
 
     public function isExpired(): bool

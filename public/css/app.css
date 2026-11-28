@@ -1101,6 +1101,97 @@ svg {
     padding-inline: 13px;
     font-size: 0.72rem;
 }
+.product-summary-note {
+    max-width: 360px;
+    color: var(--muted);
+    font-size: 0.82rem;
+    line-height: 1.6;
+}
+.purchase-comparison-list {
+    display: grid;
+}
+.purchase-comparison-list[hidden] {
+    display: none;
+}
+.purchase-comparison-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(170px, auto) auto;
+    align-items: center;
+    gap: 20px;
+    padding: 18px 24px;
+    border-bottom: 1px solid var(--line);
+}
+.purchase-comparison-row:last-child {
+    border-bottom: 0;
+}
+.purchase-comparison-store,
+.purchase-comparison-price {
+    display: grid;
+    gap: 5px;
+}
+.purchase-comparison-store > strong {
+    font-size: 0.9rem;
+}
+.purchase-comparison-price {
+    justify-items: end;
+}
+.purchase-comparison-price del {
+    color: var(--muted);
+    font-size: 0.72rem;
+}
+.purchase-comparison-price > strong {
+    color: var(--text);
+    font-size: 1.12rem;
+}
+.purchase-comparison-price > span,
+.purchase-comparison-price > small,
+.purchase-comparison-coupon {
+    color: var(--muted);
+    font-size: 0.7rem;
+}
+.purchase-comparison-coupon {
+    color: var(--warning);
+}
+.purchase-comparison-empty {
+    margin: 0;
+    padding: 24px;
+    color: var(--muted);
+}
+.purchase-option-editor {
+    display: grid;
+    gap: 14px;
+}
+.purchase-option-fields {
+    display: grid;
+    gap: 16px;
+    padding: 18px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--surface-2);
+}
+.purchase-option-fields > header,
+.purchase-option-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+.purchase-option-fields > header strong {
+    font-size: 0.82rem;
+}
+.purchase-option-remove {
+    border: 0;
+    background: transparent;
+    color: var(--danger);
+    font: inherit;
+    font-size: 0.72rem;
+    font-weight: 800;
+    cursor: pointer;
+}
+.offer-form-section--purchase-options {
+    grid-column: 1 / -1;
+    border-right: 0;
+}
 .product-details-section {
     padding: 26px 28px;
 }
@@ -1511,6 +1602,9 @@ svg {
 .form-field {
     display: grid;
     gap: 7px;
+}
+.form-field[hidden] {
+    display: none;
 }
 .form-field > label {
     color: var(--text);
@@ -2456,6 +2550,24 @@ svg {
         flex-direction: column;
         padding: 19px;
         gap: 12px;
+    }
+    .purchase-comparison-row {
+        grid-template-columns: 1fr auto;
+        gap: 14px;
+        padding: 18px;
+    }
+    .purchase-comparison-store {
+        grid-column: 1 / -1;
+    }
+    .purchase-comparison-price {
+        justify-items: start;
+    }
+    .purchase-comparison-row .button {
+        grid-column: 1 / -1;
+        width: 100%;
+    }
+    .purchase-option-fields {
+        padding: 14px;
     }
     .product-offer-row {
         grid-template-columns: 52px minmax(0, 1fr);

@@ -19,6 +19,7 @@ Route::prefix('promos')->name('promos.')->group(function () {
     Route::get('/', [PublicOfferController::class, 'index'])->name('index');
     Route::get('/destaques', [PublicOfferController::class, 'featured'])->name('featured');
     Route::get('/categoria/{category:slug}', [PublicOfferController::class, 'category'])->name('category');
+    Route::get('/{offer:slug}/opcoes/{purchaseOption}/ir-para-loja', [PublicOfferController::class, 'clickPurchaseOption'])->name('purchase-option-click');
     Route::get('/{offer:slug}/ir-para-loja', [PublicOfferController::class, 'click'])->name('click');
     Route::get('/{offer:slug}', [PublicOfferController::class, 'show'])->name('show');
 });

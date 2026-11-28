@@ -3,6 +3,13 @@
 @section('title', $offer->title)
 
 @section('content')
+    @php
+        $cashOptions = $purchaseOptions->sortBy('current_price');
+        $installmentOptions = $purchaseOptions
+            ->filter(fn ($option) => $option['installment_count'] || $option['installment_info'])
+            ->sortBy(fn ($option) => $option['installment_total'] ?? PHP_INT_MAX);
+    @endphp
+
     <div class="container product-page">
         <nav class="product-breadcrumb" aria-label="Caminho da página">
             <a href="{{ route('promos.index') }}">Promoções</a>
@@ -26,49 +33,70 @@
             <section class="product-summary">
                 <p class="product-category">{{ $offer->category->name }}</p>
                 <h1>{{ $offer->title }}</h1>
-
-                <div class="product-price-tabs" aria-label="Tipo de preço">
-                    <button type="button" class="is-active" data-price-mode="cash" aria-pressed="true">À vista</button>
-                    @if($offer->installment_count || $offer->installment_info)<button type="button" data-price-mode="installments" aria-pressed="false">Parcelado</button>@endif
-                </div>
-
-                <div class="product-price-card">
-                    <p data-price-description data-cash-description="Melhor preço à vista via {{ $offer->store->name }}" data-installment-description="Opção parcelada via {{ $offer->store->name }}">Melhor preço à vista via <strong>{{ $offer->store->name }}</strong></p>
-                    @if($offer->old_price)<del>R$ {{ number_format($offer->old_price, 2, ',', '.') }}</del>@endif
-                    <strong class="product-current-price" data-cash-price>R$ {{ number_format($offer->current_price, 2, ',', '.') }}</strong>
-                    @if($offer->installment_count)
-                        <strong class="product-current-price" data-installment-price hidden>{{ $offer->installment_count }}x de R$ {{ number_format($offer->current_price / $offer->installment_count, 2, ',', '.') }}</strong>
-                        <span data-installment-detail hidden>{{ $offer->installment_is_interest_free ? 'Sem juros' : 'Consulte as condições da loja' }}</span>
-                    @elseif($offer->installment_info)
-                        <strong class="product-current-price" data-installment-price hidden>{{ $offer->installment_info }}</strong>
-                    @endif
-                    @if($offer->coupon)<div class="product-coupon"><span>Cupom disponível</span><strong>{{ $offer->coupon }}</strong><button type="button" data-copy="{{ $offer->coupon }}">Copiar cupom</button></div>@endif
-                </div>
-
-                <a href="{{ route('promos.click', $offer) }}" class="button product-cta">
-                    Acessar oferta
-                    <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M14 5h5v5M10 14 19 5M19 14v5H5V5h5"/></svg>
-                </a>
-                <p class="product-redirect-note">Você será direcionado para {{ $offer->store->name }}.</p>
+                <p class="product-summary-note">Compare preços e condições de pagamento nas lojas disponíveis.</p>
             </section>
         </article>
 
         <nav class="product-tabs" aria-label="Seções do produto">
-            <a href="#oferta" class="is-active">Oferta</a>
+            <a href="#oferta" class="is-active">Opções de compra</a>
             @if($offer->description)<a href="#detalhes">Detalhes</a>@endif
         </nav>
 
-        <section id="oferta" class="product-offer-section">
+        <section id="oferta" class="product-offer-section" data-purchase-comparison>
             <header>
-                <div><span class="section-kicker">Opção de compra</span><h2>Oferta atual</h2></div>
-                <span class="product-store-name">{{ $offer->store->name }}</span>
+                <div><span class="section-kicker">Opções de compra</span><h2>Compare preços e lojas</h2></div>
+                <div class="product-price-tabs" aria-label="Tipo de preço" data-price-tabs>
+                    <button type="button" class="is-active" data-price-mode="cash" aria-pressed="true">À vista</button>
+                    @if($installmentOptions->isNotEmpty())<button type="button" data-price-mode="installments" aria-pressed="false">Parcelado</button>@endif
+                </div>
             </header>
-            <div class="product-offer-row">
-                @if($offer->image_url)<img src="{{ $offer->image_url }}" alt="">@else<div class="product-offer-placeholder">Produto</div>@endif
-                <div class="product-offer-copy"><strong>{{ $offer->store->name }}</strong><span>Oferta verificada para este produto</span></div>
-                <div class="product-offer-price"><strong>R$ {{ number_format($offer->current_price, 2, ',', '.') }}</strong>@if($offer->installment_info)<span>{{ $offer->installment_info }}</span>@endif</div>
-                <a href="{{ route('promos.click', $offer) }}" class="button button--quiet">Acessar</a>
+            <div class="purchase-comparison-list" data-price-panel="cash">
+                @forelse($cashOptions as $option)
+                    <article class="purchase-comparison-row">
+                        <div class="purchase-comparison-store">
+                            <span class="section-kicker">Loja</span>
+                            <strong>{{ $option['store_name'] }}</strong>
+                            @if($option['coupon'])
+                                <span class="purchase-comparison-coupon">Cupom {{ $option['coupon'] }}</span>
+                            @endif
+                        </div>
+                        <div class="purchase-comparison-price">
+                            @if($option['old_price'])<del>R$ {{ number_format($option['old_price'], 2, ',', '.') }}</del>@endif
+                            <strong>R$ {{ number_format($option['current_price'], 2, ',', '.') }}</strong>
+                            <span>À vista</span>
+                        </div>
+                        <a href="{{ $option['url'] }}" class="button button--quiet">Ver oferta</a>
+                    </article>
+                @empty
+                    <p class="purchase-comparison-empty">Nenhuma opção à vista disponível.</p>
+                @endforelse
             </div>
+            @if($installmentOptions->isNotEmpty())
+                <div class="purchase-comparison-list" data-price-panel="installments" hidden>
+                    @foreach($installmentOptions as $option)
+                        <article class="purchase-comparison-row purchase-comparison-row--installments">
+                            <div class="purchase-comparison-store">
+                                <span class="section-kicker">Loja</span>
+                                <strong>{{ $option['store_name'] }}</strong>
+                                @if($option['coupon'])
+                                    <span class="purchase-comparison-coupon">Cupom {{ $option['coupon'] }}</span>
+                                @endif
+                            </div>
+                            <div class="purchase-comparison-price">
+                                @if($option['installment_amount'] !== null && $option['installment_count'])
+                                    <strong>{{ $option['installment_count'] }}x de R$ {{ number_format($option['installment_amount'], 2, ',', '.') }}</strong>
+                                    <span>{{ $option['installment_is_interest_free'] ? 'Sem juros' : 'Com juros' }}</span>
+                                    <small>Total parcelado: R$ {{ number_format($option['installment_total'], 2, ',', '.') }}</small>
+                                @else
+                                    <strong>{{ $option['installment_info'] }}</strong>
+                                    <span>Consulte as condições da loja</span>
+                                @endif
+                            </div>
+                            <a href="{{ $option['url'] }}" class="button button--quiet">Ver oferta</a>
+                        </article>
+                    @endforeach
+                </div>
+            @endif
         </section>
 
         @if($offer->description)
