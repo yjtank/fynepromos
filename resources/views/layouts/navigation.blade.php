@@ -25,6 +25,9 @@
         <a href="{{ route('settings.edit') }}" class="admin-nav-link {{ request()->routeIs('settings.*') ? 'is-active' : '' }}">
             <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 4h16v16H4zM8 8h8M8 12h5M8 16h7"/></svg>Rodapé e links
         </a>
+        <a href="{{ route('users.index') }}" class="admin-nav-link {{ request()->routeIs('users.*') ? 'is-active' : '' }}">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 20v-1a6 6 0 0 1 12 0v1M16 5.5a3 3 0 0 1 0 5.8M18 14a5 5 0 0 1 3 4.6v1"/></svg>Usuários
+        </a>
         <p class="admin-nav-label">Conta</p>
         <a href="{{ route('profile.edit') }}" class="admin-nav-link {{ request()->routeIs('profile.*') ? 'is-active' : '' }}">
             <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20 21a8 8 0 0 0-16 0M12 13a5 5 0 1 0 0-10 5 5 0 0 0 0 10Z"/></svg>Perfil
