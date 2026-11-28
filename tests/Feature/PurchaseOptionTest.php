@@ -25,7 +25,10 @@ class PurchaseOptionTest extends TestCase
         $this->actingAs($admin)
             ->get(route('offers.create'))
             ->assertOk()
-            ->assertSee('offer-form-column', false);
+            ->assertSee('offer-form-column', false)
+            ->assertSee('data-purchase-option-template', false)
+            ->assertSee('data-remove-purchase-option', false)
+            ->assertSee('Remover opção');
 
         $this->actingAs($admin)
             ->post(route('offers.store'), [
