@@ -28,6 +28,7 @@ class OfferImageTest extends TestCase
             'current_price' => 1200,
             'installment_count' => 12,
             'installment_is_interest_free' => '1',
+            'coupon' => 'TESTE10',
             'purchase_url' => 'https://example.com/produto',
             'is_active' => '1',
         ]);
@@ -42,8 +43,13 @@ class OfferImageTest extends TestCase
         $this->get(route('promos.show', $offer))
             ->assertOk()
             ->assertSee('data-price-mode="installments"', false)
+            ->assertSee('data-price-panel="cash"', false)
+            ->assertSee('data-price-panel="installments" hidden', false)
+            ->assertSee('R$ 1.200,00', false)
             ->assertSee('12x de R$ 100,00', false)
-            ->assertSee('Sem juros', false);
+            ->assertSee('Sem juros', false)
+            ->assertDontSee('Total parcelado', false)
+            ->assertSee('data-copy="TESTE10"', false);
     }
 
     public function test_authenticated_user_can_upload_an_offer_image(): void

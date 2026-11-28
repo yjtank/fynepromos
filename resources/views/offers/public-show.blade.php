@@ -4,6 +4,17 @@
 
 @section('content')
     @php
+        $hasPrimaryInstallments = $offer->installment_count || $offer->installment_info;
+        $primaryInstallmentAmount = $offer->installment_amount !== null
+            ? (float) $offer->installment_amount
+            : ($offer->installment_is_interest_free && $offer->installment_count
+                ? round((float) $offer->current_price / $offer->installment_count, 2)
+                : null);
+        $primaryInstallmentTotal = $primaryInstallmentAmount !== null && $offer->installment_count
+            ? ($offer->installment_is_interest_free
+                ? (float) $offer->current_price
+                : $primaryInstallmentAmount * $offer->installment_count)
+            : null;
         $cashOptions = $purchaseOptions->sortBy('current_price');
         $installmentOptions = $purchaseOptions
             ->filter(fn ($option) => $option['installment_count'] || $option['installment_info'])
@@ -34,6 +45,40 @@
                 <p class="product-category">{{ $offer->category->name }}</p>
                 <h1>{{ $offer->title }}</h1>
                 <p class="product-summary-note">Compare preços e condições de pagamento nas lojas disponíveis.</p>
+                <div class="product-primary-purchase" data-price-switcher>
+                    <div class="product-price-tabs" aria-label="Pagamento da loja principal">
+                        <button type="button" class="is-active" data-price-mode="cash" aria-pressed="true">À vista</button>
+                        @if($hasPrimaryInstallments)
+                            <button type="button" data-price-mode="installments" aria-pressed="false">Parcelado</button>
+                        @endif
+                    </div>
+                    <div class="product-price-card">
+                        <div class="product-price-panel" data-price-panel="cash">
+                            @if($offer->old_price)<del>R$ {{ number_format((float) $offer->old_price, 2, ',', '.') }}</del>@endif
+                            <strong class="product-current-price">R$ {{ number_format((float) $offer->current_price, 2, ',', '.') }}</strong>
+                            <span>À vista</span>
+                        </div>
+                        @if($hasPrimaryInstallments)
+                            <div class="product-price-panel product-price-panel--installments" data-price-panel="installments" hidden>
+                                @if($primaryInstallmentAmount !== null && $offer->installment_count)
+                                    <strong class="product-current-price">R$ {{ number_format($primaryInstallmentTotal, 2, ',', '.') }}</strong>
+                                    <span>{{ $offer->installment_count }}x de R$ {{ number_format($primaryInstallmentAmount, 2, ',', '.') }}</span>
+                                    <small>{{ $offer->installment_is_interest_free ? 'Sem juros' : 'Com juros' }}</small>
+                                @else
+                                    <strong class="product-current-price">{{ $offer->installment_info ?? $offer->installment_count.' parcelas' }}</strong>
+                                    <span>Consulte as condições da loja</span>
+                                @endif
+                            </div>
+                        @endif
+                        @if($offer->coupon)
+                            <div class="product-coupon">
+                                <span>Cupom disponível</span>
+                                <strong>{{ $offer->coupon }}</strong>
+                                <button type="button" data-copy="{{ $offer->coupon }}">Copiar</button>
+                            </div>
+                        @endif
+                    </div>
+                </div>
                 <a href="{{ route('promos.click', $offer) }}" class="button product-cta">Ir para loja</a>
             </section>
         </article>
@@ -43,7 +88,7 @@
             @if($offer->description)<a href="#detalhes">Detalhes</a>@endif
         </nav>
 
-        <section id="oferta" class="product-offer-section" data-purchase-comparison>
+        <section id="oferta" class="product-offer-section" data-purchase-comparison data-price-switcher>
             <header>
                 <div><span class="section-kicker">Opções de compra</span><h2>Compare preços e lojas</h2></div>
                 <div class="product-price-tabs" aria-label="Tipo de preço" data-price-tabs>
@@ -87,9 +132,9 @@
                             </div>
                             <div class="purchase-comparison-price">
                                 @if($option['installment_amount'] !== null && $option['installment_count'])
-                                    <strong>{{ $option['installment_count'] }}x de R$ {{ number_format($option['installment_amount'], 2, ',', '.') }}</strong>
-                                    <span>{{ $option['installment_is_interest_free'] ? 'Sem juros' : 'Com juros' }}</span>
-                                    <small>Total parcelado: R$ {{ number_format($option['installment_total'], 2, ',', '.') }}</small>
+                                    <strong>R$ {{ number_format($option['installment_total'], 2, ',', '.') }}</strong>
+                                    <span>{{ $option['installment_count'] }}x de R$ {{ number_format($option['installment_amount'], 2, ',', '.') }}</span>
+                                    <small>{{ $option['installment_is_interest_free'] ? 'Sem juros' : 'Com juros' }}</small>
                                 @else
                                     <strong>{{ $option['installment_info'] }}</strong>
                                     <span>Consulte as condições da loja</span>

@@ -137,10 +137,10 @@
     document.querySelectorAll("[data-price-mode]").forEach((button) => {
         button.addEventListener("click", () => {
             const mode = button.dataset.priceMode;
-            const comparison = button.closest("[data-purchase-comparison]");
-            if (!comparison) return;
+            const priceSwitcher = button.closest("[data-price-switcher]");
+            if (!priceSwitcher) return;
 
-            button.parentElement
+            priceSwitcher
                 .querySelectorAll("[data-price-mode]")
                 .forEach((tab) => {
                     const active = tab === button;
@@ -148,7 +148,7 @@
                     tab.setAttribute("aria-pressed", String(active));
                 });
 
-            comparison
+            priceSwitcher
                 .querySelectorAll("[data-price-panel]")
                 .forEach((panel) =>
                     panel.toggleAttribute(

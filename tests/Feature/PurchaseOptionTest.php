@@ -67,12 +67,14 @@ class PurchaseOptionTest extends TestCase
             ->assertSee(route('promos.click', $offer), false)
             ->assertSee('Outra loja')
             ->assertDontSee('Loja principal')
-            ->assertDontSee('R$ 2.500,00', false)
+            ->assertSee('R$ 2.500,00', false)
             ->assertSee('R$ 2.400,00', false)
             ->assertSee('data-price-panel="cash"', false)
             ->assertSee('data-price-panel="installments" hidden', false)
+            ->assertSee('R$ 2.600,00', false)
             ->assertSee('10x de R$ 260,00', false)
-            ->assertSee('Total parcelado: R$ 2.600,00', false);
+            ->assertSee('Com juros', false)
+            ->assertDontSee('Total parcelado', false);
 
         $this->get(route('promos.index', ['search' => 'Outra loja']))
             ->assertOk()
