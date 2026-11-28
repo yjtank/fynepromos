@@ -1,7 +1,7 @@
 <article class="purchase-option-fields" data-purchase-option>
     <header>
         <strong>Opção de compra</strong>
-        <button type="button" class="purchase-option-remove" data-remove-purchase-option>Remover</button>
+        <button type="button" class="purchase-option-remove" data-remove-purchase-option>Remover opção</button>
     </header>
     <div class="form-two-columns">
         <div class="form-field">

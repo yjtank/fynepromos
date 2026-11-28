@@ -23,6 +23,11 @@ class PurchaseOptionTest extends TestCase
         $admin = User::factory()->admin()->create();
 
         $this->actingAs($admin)
+            ->get(route('offers.create'))
+            ->assertOk()
+            ->assertSee('offer-form-column', false);
+
+        $this->actingAs($admin)
             ->post(route('offers.store'), [
                 'category_id' => $category->id,
                 'store_id' => $mainStore->id,
@@ -46,6 +51,12 @@ class PurchaseOptionTest extends TestCase
         $this->assertSame((int) $offer->id, (int) $purchaseOption->offer_id);
         $this->assertSame('2400.00', $purchaseOption->current_price);
         $this->assertSame('260.00', $purchaseOption->installment_amount);
+
+        $this->actingAs($admin)
+            ->get(route('offers.edit', $offer))
+            ->assertOk()
+            ->assertSee('data-remove-purchase-option', false)
+            ->assertSee('Remover opção');
 
         $this->get(route('promos.show', $offer))
             ->assertOk()

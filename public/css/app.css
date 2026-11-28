@@ -1180,13 +1180,24 @@ svg {
     font-size: 0.82rem;
 }
 .purchase-option-remove {
-    border: 0;
-    background: transparent;
+    display: inline-flex;
+    min-height: 34px;
+    align-items: center;
+    justify-content: center;
+    padding: 0 11px;
+    border: 1px solid rgba(251, 113, 133, 0.32);
+    border-radius: 8px;
+    background: rgba(251, 113, 133, 0.1);
     color: var(--danger);
     font: inherit;
     font-size: 0.72rem;
     font-weight: 800;
+    white-space: nowrap;
     cursor: pointer;
+}
+.purchase-option-remove:hover {
+    border-color: var(--danger);
+    background: rgba(251, 113, 133, 0.18);
 }
 .offer-form-section--purchase-options {
     grid-column: 1 / -1;
@@ -1789,19 +1800,32 @@ svg {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
 }
+.offer-form-column {
+    display: grid;
+    align-content: start;
+}
+.offer-form-column:first-child {
+    border-right: 1px solid var(--line);
+}
+.offer-form-column > .offer-form-section {
+    border-right: 0;
+}
+.offer-form-column > .offer-form-section:last-child {
+    border-bottom: 0;
+}
 .offer-form-section {
     display: grid;
-    gap: 18px;
-    padding: 26px;
+    gap: 14px;
+    padding: 22px;
     border-right: 1px solid var(--line);
     border-bottom: 1px solid var(--line);
-}
-.offer-form-section:nth-child(even) {
-    border-right: 0;
 }
 .offer-form-section--toggles {
     grid-column: 1 / -1;
     border-bottom: 0;
+}
+.offer-form-section--purchase-options {
+    border-top: 1px solid var(--line);
 }
 .offer-form-section header h2 {
     margin: 0;
@@ -2411,6 +2435,12 @@ svg {
     .offer-grid {
         grid-template-columns: repeat(3, minmax(0, 1fr));
     }
+    .offer-form-grid {
+        grid-template-columns: 1fr;
+    }
+    .offer-form-column:first-child {
+        border-right: 0;
+    }
 }
 
 @media (max-width: 860px) {
@@ -2484,13 +2514,6 @@ svg {
     .offer-manager-price,
     .offer-manager-status {
         display: none;
-    }
-    .offer-form-grid {
-        grid-template-columns: 1fr;
-    }
-    .offer-form-section,
-    .offer-form-section:nth-child(even) {
-        border-right: 0;
     }
 }
 
