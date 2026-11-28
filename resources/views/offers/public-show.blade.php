@@ -34,6 +34,7 @@
                 <p class="product-category">{{ $offer->category->name }}</p>
                 <h1>{{ $offer->title }}</h1>
                 <p class="product-summary-note">Compare preços e condições de pagamento nas lojas disponíveis.</p>
+                <a href="{{ route('promos.click', $offer) }}" class="button product-cta">Ir para loja</a>
             </section>
         </article>
 
@@ -47,7 +48,9 @@
                 <div><span class="section-kicker">Opções de compra</span><h2>Compare preços e lojas</h2></div>
                 <div class="product-price-tabs" aria-label="Tipo de preço" data-price-tabs>
                     <button type="button" class="is-active" data-price-mode="cash" aria-pressed="true">À vista</button>
-                    @if($installmentOptions->isNotEmpty())<button type="button" data-price-mode="installments" aria-pressed="false">Parcelado</button>@endif
+                    @if($installmentOptions->isNotEmpty())
+                        <button type="button" data-price-mode="installments" aria-pressed="false">Parcelado</button>
+                    @endif
                 </div>
             </header>
             <div class="purchase-comparison-list" data-price-panel="cash">

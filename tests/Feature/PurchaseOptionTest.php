@@ -49,9 +49,11 @@ class PurchaseOptionTest extends TestCase
 
         $this->get(route('promos.show', $offer))
             ->assertOk()
-            ->assertSee('Loja principal')
+            ->assertSee('Ir para loja')
+            ->assertSee(route('promos.click', $offer), false)
             ->assertSee('Outra loja')
-            ->assertSee('R$ 2.500,00', false)
+            ->assertDontSee('Loja principal')
+            ->assertDontSee('R$ 2.500,00', false)
             ->assertSee('R$ 2.400,00', false)
             ->assertSee('data-price-panel="cash"', false)
             ->assertSee('data-price-panel="installments" hidden', false)
@@ -67,6 +69,12 @@ class PurchaseOptionTest extends TestCase
 
         $this->get(route('promos.purchase-option-click', [$offer, $purchaseOption]))
             ->assertRedirect('https://outra.example/produto');
+        $this->get(route('promos.click', $offer))
+            ->assertRedirect('https://principal.example/produto');
+        $this->assertDatabaseHas('offers', [
+            'id' => $offer->id,
+            'clicks_count' => 2,
+        ]);
 
         $this->actingAs($admin)->put(route('offers.update', $offer), [
             'category_id' => $category->id,

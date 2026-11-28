@@ -77,22 +77,8 @@ class PublicOfferController extends Controller
     {
         abort_unless($offer->is_active && ! $offer->isExpired(), 404);
 
-        $offer->load(['category', 'store', 'purchaseOptions.store']);
-        $purchaseOptions = collect([[
-            'store_name' => $offer->store->name,
-            'current_price' => (float) $offer->current_price,
-            'old_price' => $offer->old_price !== null ? (float) $offer->old_price : null,
-            'installment_count' => $offer->installment_count,
-            'installment_amount' => $offer->installment_amount !== null
-                ? (float) $offer->installment_amount
-                : ($offer->installment_is_interest_free && $offer->installment_count
-                    ? round((float) $offer->current_price / $offer->installment_count, 2)
-                    : null),
-            'installment_is_interest_free' => $offer->installment_is_interest_free,
-            'installment_info' => $offer->installment_info,
-            'coupon' => $offer->coupon,
-            'url' => route('promos.click', $offer),
-        ]])->concat($offer->purchaseOptions->map(fn (PurchaseOption $option) => [
+        $offer->load(['category', 'purchaseOptions.store']);
+        $purchaseOptions = $offer->purchaseOptions->map(fn (PurchaseOption $option) => [
             'store_name' => $option->store->name,
             'current_price' => (float) $option->current_price,
             'old_price' => $option->old_price !== null ? (float) $option->old_price : null,
@@ -106,7 +92,7 @@ class PublicOfferController extends Controller
             'installment_info' => null,
             'coupon' => null,
             'url' => route('promos.purchase-option-click', [$offer, $option]),
-        ]))->map(function (array $option): array {
+        ])->map(function (array $option): array {
             $option['installment_total'] = $option['installment_amount'] !== null && $option['installment_count']
                 ? ($option['installment_is_interest_free']
                     ? $option['current_price']
